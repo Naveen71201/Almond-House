@@ -1,17 +1,21 @@
 # Almond House Accounts Desk
 
-Supplier invoice register for Almond House Private Limited, built with Vite and Firebase Authentication, Cloud Firestore, Cloud Storage and callable Cloud Functions. The Firebase rules deny client-side invoice edits/deletes and server functions control workflow changes. No Supabase project or credentials are required by the active app.
+Supplier invoice register for Almond House Private Limited, built with Vite and Firebase Authentication, Cloud Firestore, Cloud Storage and callable Cloud Functions. The repository is associated locally with Firebase project `accounts-desk-15cb7`.
 
-## Local run
+## Before deployment
 
-1. Install Node.js 20 or newer and run `npm install`.
-2. Copy `.env.example` to `.env` and add your Firebase web app configuration.
-3. Run `npm run dev`, then open the local URL from Vite.
+The Firebase Web app API key and app ID are still required. Copy `.env.example` to `.env`, replace the placeholders, and run:
 
-See [SETUP.md](SETUP.md) for click-by-click Firebase, role setup and hosting notes. Deployable static output is generated in `dist/` by `npm run build`.
+```bash
+npm install
+npm run build
+firebase login
+firebase use accounts-desk-15cb7
+firebase deploy --only firestore:rules,storage,functions,hosting
+```
 
-## Delivered UI/backend scope
+Cloud Functions require a billing-enabled project. Follow [SETUP.md](SETUP.md) for the click-by-click process.
 
-Email/password sign-in, Firebase-backed invoice records and private file storage, role-protected workflow functions for start/post/issue/payment/reopen, comments, live Firestore updates, CSV export and invoice-record JSON backup are wired in the current implementation.
+## Delivery limits
 
-Still missing from the requested full product: OCR and extraction, confidence scores, GSTIN checksum validation, Excel row import, duplicate matching, multi-file upload, record field editing, mentions/notifications, approvals, assignment and tag management, activity-history screen, document folder grouping, custom date filters and full restore. Invoice extraction accuracy is unverified because extraction is not implemented. Firebase billing/quotas apply; Cloud Functions require a billing-enabled project. Browser file checks are not server-side antivirus.
+OCR and real-invoice extraction, GSTIN validation, Excel row import, duplicate detection, multi-file uploads, field editing, mentions, approvals, tags/assignment UI, full activity UI, folder grouping, custom date ranges and backup restore are not implemented. Live Firebase deployment and real-user testing have not been performed here.

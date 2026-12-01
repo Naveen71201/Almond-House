@@ -1,14 +1,50 @@
 # Firebase project setup
 
-The repository contains the Firebase integration and deployment rules. A live Firebase project cannot be selected automatically from GitHub: it belongs to your Google account, and the project ID and web-app configuration must come from Firebase Console.
+The Firebase project ID is `accounts-desk-15cb7`.
 
-1. In [Firebase Console](https://console.firebase.google.com/), create a project, enable **Authentication → Email/Password**, create **Firestore Database** and **Storage**, and register a Web app under **Project settings → General**.
-2. Copy the Web app config values into `.env` locally, or into your hosting provider's environment variables: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`. These web config values are public; access control is enforced by Firebase rules. Never use a service-account key or private key in browser code.
-3. Install Node.js 20+ and the Firebase CLI (`npm install -g firebase-tools`), then run `firebase login` and `firebase use --add` from the repository folder. Select the project you created. This stores its ID in local `.firebaserc`; do not commit credentials.
-4. Install packages (`npm install`), build (`npm run build`) and deploy rules/functions (`firebase deploy --only firestore:rules,storage,functions`). Cloud Functions require a billing-enabled Firebase project (Blaze); set a budget alert and review current pricing before deployment. Deploy the site with `firebase deploy --only hosting`, or connect GitHub to Netlify/Vercel and publish `dist` after setting the same six environment variables.
-5. Create users under **Authentication → Users**. The account-created function makes a default uploader profile. Bootstrap the first admin by creating Firestore document `profiles/{AUTH_UID}` in the Firebase Console with fields `display_name` (string) and `role` (string, `admin`). Then the admin can use the `setUserRole` callable function for other roles. Profiles and all role changes must be done by a trusted administrator.
-6. Add the published domain to **Authentication → Settings → Authorized domains**. Test with sample records and each role before using real invoices.
+## 1. Complete the Firebase Web app configuration
 
-## Important limits
+1. Open [Firebase Console](https://console.firebase.google.com/project/accounts-desk-15cb7/settings/general).
+2. Under **Your apps**, open or add a **Web app**.
+3. Copy these public browser values:
+   - `apiKey`
+   - `authDomain` — normally `accounts-desk-15cb7.firebaseapp.com`
+   - `projectId` — `accounts-desk-15cb7`
+   - `storageBucket` — normally `accounts-desk-15cb7.firebasestorage.app`
+   - `messagingSenderId`
+   - `appId`
+4. Copy `.env.example` to `.env` and replace the remaining placeholders locally. When deploying, enter the same six values in Netlify or Vercel environment variables.
 
-Firebase is not connected until you create/select your project and set the config. This assistant cannot access your Google account or create project secrets. The repository's deployment source and rules are prepared, but build/deployment have not been run here. The app does not yet include OCR, GSTIN validation, Excel row import, multi-file upload, duplicate detection, invoice editing, mentions/approvals, activity screen, folder grouping, custom date ranges or backup restore. Real invoice-reading accuracy is unverified because extraction is not implemented. Browser file signatures are not malware scanning. Firestore/Storage quotas and Cloud Functions billing apply.
+These values are public Firebase client configuration. Never add a service-account private key or `service_account` JSON to this repository or website.
+
+## 2. Enable Firebase services
+
+1. Open **Authentication → Sign-in method** and enable **Email/Password**.
+2. Open **Authentication → Settings → Authorized domains** and add the final hosting domain after deployment.
+3. Open **Firestore Database** and create a database.
+4. Open **Storage** and get started.
+5. Keep this repository's `firestore.rules` and `storage.rules` deployed. Do not disable Firebase Security Rules.
+
+## 3. Deploy locally
+
+```bash
+npm install
+npm run build
+npm install -g firebase-tools
+firebase login
+firebase use accounts-desk-15cb7
+firebase deploy --only firestore:rules,storage,functions,hosting
+```
+
+Cloud Functions require a billing-enabled Firebase project. Set a budget alert before enabling billing. Deploying rules and hosting may work under the Spark plan, but Function availability and quotas are subject to the current Firebase plan.
+
+## 4. Create team roles
+
+1. Add users in **Authentication → Users**.
+2. In **Firestore → profiles**, find the document whose ID is the user's Authentication UID.
+3. Set `display_name` and `role` (`uploader`, `poster`, or `admin`). New users normally receive `uploader` automatically.
+4. Do not create or change users by exposing a privileged credential in the browser.
+
+## 5. Important test status
+
+The repository is configured with project ID `accounts-desk-15cb7`, but the live site is not connected until the remaining Web app values are supplied and Firebase services are deployed. The build, Firebase deployment and role tests have not been run by this assistant. Real-invoice extraction/OCR is not implemented and remains unverified.
