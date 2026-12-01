@@ -23,8 +23,8 @@ export function createClient(config) {
     rpc: async (name, args) => wrap(async () => (await httpsCallable(functions, name)(args)).data),
     storage: { from: bucket => ({
       upload: async (path, file, options = {}) => wrap(async () => {
-        const uploaded = await uploadBytes(ref(storage, `${bucket}/${path}`), file, { contentType: options.contentType });
-        return { path: uploaded.ref.fullPath };
+        await uploadBytes(ref(storage, `${bucket}/${path}`), file, { contentType: options.contentType });
+        return { path };
       }),
       createSignedUrl: async path => wrap(async () => ({ signedUrl: await getDownloadURL(ref(storage, `${bucket}/${path}`)) }))
     }) },
