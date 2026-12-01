@@ -1,37 +1,18 @@
-# One-page setup and hosting guide
+# Almond House Accounts Desk — Firebase setup
 
-## 1. Create your Supabase workspace
+## Create Firebase services and deploy
 
-1. Go to [supabase.com](https://supabase.com), create an account, and choose **New project**. Name it `almond-house-accounts-desk`, select a nearby region, and set a strong database password. Save that password privately; it is not used in the website.
-2. In your project, open **SQL Editor → New query**. Open `supabase/schema.sql` in this repository, copy all of it, paste it into the editor and click **Run**. This creates the tables, permissions, workflow functions and private file bucket. It is designed to be safe to run again.
-3. In **Project Settings → API** (or **Data API**), copy the **Project URL** and the **publishable key** (older projects call this the `anon` key). The website uses only this public key; database rules protect the data. **Never copy a `service_role` or secret key into this repository or hosting variables.**
-4. In **Authentication → Providers → Email**, keep email/password enabled. In **Authentication → URL Configuration**, add your local URL while testing and your final website URL after hosting. For private staff access, turn off public sign-ups in **Authentication → Settings**. User invitations can be sent from **Authentication → Users → Add user**.
-5. Create each team login. In **Table Editor → profiles**, set `display_name` and `role` for each user. Available roles are `uploader`, `poster`, and `admin`. The first admin must be assigned by a trusted project owner in the SQL Editor after creating that user's Auth account, for example:
+1. Sign in at [Firebase Console](https://console.firebase.google.com/) with the company-controlled Google account. Click **Add project** and follow the steps. Firebase's free Spark plan has quotas; Cloud Functions deployment generally requires the Blaze (pay-as-you-go) plan and a billing account. Review Firebase pricing and set a budget alert before enabling billing.
+2. In **Build → Authentication → Get started**, enable **Email/Password**. In **Authentication → Settings**, add your local and final website domains under authorized domains. Create staff users from **Users → Add user**; public sign-up is not part of this app.
+3. In **Build → Firestore Database**, click **Create database**. In **Build → Storage**, click **Get started**. Create a Web app from **Project settings → General → Your apps** and copy its web configuration values into hosting variables (or local `.env`): `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_APP_ID`. These are browser configuration values; Firebase security must come from the rules, never from hiding the web config. Do not put service-account private keys in the website.
+4. Install Node.js 20+, then run `npm install`. Install the Firebase CLI with `npm install -g firebase-tools`, run `firebase login`, then `firebase use --add` and select the project. From the repository root deploy rules and callable functions with `firebase deploy --only firestore:rules,storage,functions`. Functions require Blaze billing. Deploy hosting with `npm run build` then `firebase deploy --only hosting` (or connect this GitHub repo to Netlify/Vercel and set build command `npm run build`, output folder `dist`).
+5. Create one user in Firebase Authentication. Its profile is created by the `createProfile` function with role `uploader`. To make the manager an administrator, invoke `setUserRole` as a callable function while signed in as an admin; for the first admin only, use Firebase Console **Firestore → profiles → Add document**, set the document ID to that user's Authentication UID, and fields `display_name` (string) and `role` (string `admin`). This bootstrap is an owner-only console action. Create profiles for other existing users if needed; new users get a default uploader profile.
+6. Test with non-sensitive sample data and separate accounts for uploader, poster, and admin. Add the published domain to Firebase Auth authorized domains. Do not enter real accounting records until your company has reviewed access, retention, privacy and backup controls.
 
-   ```sql
-   update public.profiles
-   set role = 'admin', display_name = 'Accounts Manager'
-   where id = (select id from auth.users where email = 'manager@example.com');
-   ```
+## What the current app does and limits
 
-   Repeat with `poster` for the posting person and `uploader` for uploaders. Access is enforced by database RLS and workflow functions; never give the service key to staff.
+The active application backend is Firebase Authentication, Cloud Firestore, Cloud Storage and callable Cloud Functions; Supabase is not needed. Firestore rules deny direct client edits/deletes and callable functions enforce server-side workflow permissions. The UI migration bridge is a build-time adapter so the existing interface can use Firebase without embedding privileged credentials.
 
-## 2. Deploy the site on Netlify (free tier available; plan limits apply)
+This is not yet a full implementation of the original request. OCR/PDF text extraction, confidence scores, GSTIN validation, Excel row import, duplicate file/vendor detection, field editing, multi-file upload, user assignment/tags UI, mentions/notifications, approval workflow, full activity UI, folder-tree grouping, custom date ranges and backup restore are not implemented. File signature checks run in the browser only; they do not prove safety or replace malware scanning. The app backup only includes invoice records and does not back up source files or Firebase configuration. Real invoice-reading accuracy is unverified (reading/extraction is not implemented).
 
-1. Sign in at [netlify.com](https://www.netlify.com) and choose **Add new site → Import an existing project → GitHub**. Authorize GitHub and select `Naveen71201/Almond-House`.
-2. Set build command to `npm run build` and publish directory to `dist`.
-3. In **Site configuration → Environment variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` with the project URL and publishable/anon key from step 1. They are public browser configuration, not secrets. Never add a service role key.
-4. Deploy. Visit the generated site URL. Add that exact URL to Supabase **Authentication → URL Configuration** as the Site URL and an allowed redirect URL. Redeploy after any environment variable change.
-5. Sign in using the invited account. Supabase's free plan has usage/storage limits and may pause inactive projects; review the current Supabase and Netlify plan pages before relying on them for business-critical records.
-
-## 3. Go-live checklist
-
-- Use a company-controlled email, restrict account creation, and assign only the minimum roles.
-- Upload a few non-sensitive sample files first. Confirm the right users can sign in and that an uploader cannot post or delete. A poster/admin can start and post work, and an admin can delete. Confirm two signed-in browsers see record updates without reloading.
-- Set up a custom domain and HTTPS through Netlify if desired. Set the final domain in Supabase Auth URLs.
-- Keep an independent backup plan. The **Backup** button downloads invoice record data only. It does not back up the original files, comments, payments, authentication accounts, or database configuration. Restore is not implemented. Use Supabase's supported database/storage backup options for complete recovery.
-- Do not upload confidential production invoices until the company has reviewed Supabase's terms, access, retention, privacy and backup arrangements. Browser file checks validate common file signatures but do not scan malware. OCR, invoice accuracy, GSTIN validation, approvals and several requested workflow features are not included yet; see README before operational use.
-
-## Limits and testing honesty
-
-This repository contains deployable source, but this assistant did not run `npm install`, compile the build, create a Supabase project, publish a live website, or test real user accounts/invoices. No test results are claimed. File extraction and real-invoice accuracy are **unverified and not implemented**. Before go-live, run `npm install && npm run build`, apply the SQL to a disposable Supabase project, and conduct the checklist above with representative test files and each role.
+The repository currently has no generated lockfile. Run `npm install` and `npm run build` before deployment. This assistant has not created a Firebase project, deployed the app, or run the build or role/security tests; no successful test results are claimed.

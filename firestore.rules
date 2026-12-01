@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update, delete: if false;
+    }
+    match /invoices/{invoiceId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && role() in ['uploader','admin'] && request.resource.data.uploader_id == request.auth.uid && request.resource.data.status in ['unposted','filed'] && request.resource.data.keys().hasOnly(['vendor_name','vendor_gstin','invoice_number','invoice_date','due_date','document_type','status','taxable_value','gst_total','total','paid_total','posting_notes','checked','storage_path','original_filename','mime_type','file_size','uploader_id','assigned_to','posted_by','posted_by_name','posted_at','erp_reference','query_reason','previous_status','reopen_reason','tags','created_at']);
+      allow update, delete: if false;
+    }
+    match /comments/{id} { allow read: if signedIn(); allow write: if false; }
+    match /payments/{id} { allow read: if signedIn(); allow write: if false; }
+    match /activity/{id} { allow read: if signedIn(); allow write: if false; }
+    match /approvals/{id} { allow read: if signedIn(); allow write: if false; }
+  }
+}

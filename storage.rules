@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    match /invoice-documents/{uid}/{fileName} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.size <= 15 * 1024 * 1024 && request.resource.contentType.matches('application/(pdf|vnd.ms-excel|vnd.openxmlformats-officedocument.spreadsheetml.sheet)|image/(jpeg|png)|text/csv');
+      allow update: if false;
+      allow delete: if signedIn() && (request.auth.uid == uid || firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.role == 'admin');
+    }
+  }
+}
